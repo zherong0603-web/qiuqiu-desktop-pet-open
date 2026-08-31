@@ -1,0 +1,22 @@
+{
+  "appVersion": "2.0.0",
+  "buildNumber": 203,
+  "spriteVersionNumber": 2,
+  "atlas": {
+    "path": "球球安装器.app/Contents/Resources/Payload/球球陪伴.app/Contents/Resources/qiuqiu-v2.webp",
+    "sha256": "53b279c2985dabec34138272b376a6d3a5d3ee553ec8c934c4e71eb8c220b893",
+    "width": 1536,
+    "height": 2288,
+    "columns": 8,
+    "rows": 11,
+    "cellWidth": 192,
+    "cellHeight": 208
+  },
+  "qa": {
+    "atlasValidation": "pass",
+    "chromaDespill": "pass",
+    "directionCardinals": "pass",
+    "finalVisualQA": "pass"
+  },
+  "privacy": "From decoded Codex event content, only event type, timestamp, turn_id and call_id are retained. The app also persists privacy-safe file cursors and pet settings; task text is not decoded into the app model or persisted."
+}

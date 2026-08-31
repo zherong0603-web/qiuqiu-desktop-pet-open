@@ -1,0 +1,83 @@
+#!/bin/zsh
+set -euo pipefail
+umask 077
+
+BASE="$HOME/Library/Application Support/QiuqiuCompanion"
+STATUS="$BASE/status.json"
+COMMANDS="$BASE/Commands"
+APP="$HOME/Applications/球球陪伴.app"
+
+usage() {
+  print "用法：qiuqiu-companionctl status [--json] | panel | health water|stand|snooze | version | help"
+}
+
+json_value() {
+  local key="$1" fallback="$2"
+  local value=$(/usr/bin/plutil -extract "$key" raw "$STATUS" 2>/dev/null || true)
+  [[ -n "$value" ]] && print "$value" || print "$fallback"
+}
+
+send_command() {
+  local command="$1"
+  /bin/mkdir -p "$COMMANDS"
+  /bin/chmod 700 "$BASE" "$COMMANDS"
+  local request_id=$(/usr/bin/uuidgen)
+  local created=$(/bin/date +%s)
+  local expires=$((created + 60))
+  local temporary="$COMMANDS/.${request_id}.tmp"
+  local final="$COMMANDS/${request_id}.json"
+  /usr/bin/printf '{"schemaVersion":2,"requestID":"%s","command":"%s","createdAt":%d,"expiresAt":%d}\n' \
+    "$request_id" "$command" "$created" "$expires" > "$temporary"
+  /bin/chmod 600 "$temporary"
+  /bin/mv "$temporary" "$final"
+}
+
+case "${1:-help}" in
+  status)
+    [[ -f "$STATUS" ]] || { print -u2 "球球 2.0 尚未运行"; exit 1; }
+    if [[ "${2:-}" == "--json" ]]; then
+      /bin/cat "$STATUS"
+    else
+      LINK=$(json_value link unavailable)
+      READY=$(json_value ready false)
+      PHASE=$(json_value codexPhase idle)
+      HEALTH=$(json_value health.enabled false)
+      PENDING=$(json_value health.pending 无)
+      PAUSED_UNTIL=$(json_value health.pausedUntil "")
+      SIZE=$(json_value pet.size 140)
+      MOTION=$(json_value pet.motionEnabled false)
+      WALK=$(json_value pet.walkEnabled false)
+      LOGIN=$(json_value loginItem disabled)
+      print "运行：$([[ "$READY" == true ]] && print 正常 || print 已退出)"
+      print "联动：$([[ "$READY" == true && "$LINK" == available ]] && print 正常 || print 暂不可用)"
+      print "Codex：$PHASE"
+      print "健康提醒：$([[ "$HEALTH" == true ]] && print 开 || print 关)｜待办：$PENDING$([[ "$READY" == true && "$HEALTH" == true && -n "$PAUSED_UNTIL" ]] && print '｜暂停中' || true)"
+      print "球球：${SIZE}pt｜动作反馈：$([[ "$MOTION" == true ]] && print 开 || print 关)｜散步：$([[ "$WALK" == true ]] && print 开 || print 关)"
+      print "登录启动：$LOGIN"
+    fi
+    ;;
+  panel)
+    [[ -d "$APP" ]] || { print -u2 "尚未安装球球 2.0"; exit 1; }
+    /usr/bin/open "$APP"
+    send_command panel
+    ;;
+  health)
+    case "${2:-}" in
+      water|stand|snooze) send_command "health.$2" ;;
+      *) usage; exit 2 ;;
+    esac
+    ;;
+  focus)
+    print -u2 "球球 2.0 已停用专注统计；此命令不会写入任何状态。"
+    exit 2
+    ;;
+  version)
+    if [[ -f "$APP/Contents/Info.plist" ]]; then
+      /usr/bin/plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist"
+    else
+      print "2.0.0"
+    fi
+    ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac
